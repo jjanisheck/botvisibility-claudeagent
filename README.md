@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <strong>Audit any site or repo against the 37-item BotVisibility Checklist — as a Claude Managed Agent.</strong>
+  <strong>Audit any site or repo against the 55-item BotVisibility Checklist — as a Claude Managed Agent.</strong>
 </p>
 
 ---
 
-**BotVisibility Checker** is a [Claude Managed Agent](https://platform.claude.com/docs/en/managed-agents/overview) that scores websites and source repositories against the [37-item BotVisibility Checklist](https://botvisibility.com). Point it at a URL or a local path, and it returns a scored report with findings, severities, and prioritized fixes — no custom agent loop, sandbox, or tool runtime to build yourself.
+**BotVisibility Checker** is a [Claude Managed Agent](https://platform.claude.com/docs/en/managed-agents/overview) that scores websites and source repositories against the [55-item BotVisibility Checklist](https://botvisibility.com). Point it at a URL or a local path, and it returns a scored report with findings, severities, and prioritized fixes — no custom agent loop, sandbox, or tool runtime to build yourself.
 
 This repository contains the agent definition in two interchangeable formats:
 
@@ -21,22 +21,23 @@ Upload either file to Anthropic's Managed Agents API and you have a deployable a
 
 AI agents (ChatGPT, Claude, Copilot, custom GPTs, MCP clients) need machine-readable metadata to discover and interact with your site. Most sites ship with none of it. BotVisibility Checker is the diagnostic that tells you exactly what's missing — and how much it matters.
 
-**Audit** a live URL with a two-round fetch budget. **Evaluate** all 37 checklist items from the data collected. **Score** Discoverable, Usable, Optimized, and Agent-Native independently. **Prioritize** fixes by High / Medium / Low severity with realistic effort estimates.
+**Audit** a live URL with a two-round fetch budget. **Evaluate** all 55 checklist items from the data collected. **Score** Discoverable, Usable, Optimized, Indexable, and Agent-Native independently. **Prioritize** fixes by High / Medium / Low severity with realistic effort estimates.
 
 Give it a URL — it audits the live site. Give it a local repo path — it runs the BotVisibility CLI and supplements with manual checks. Paste raw HTML — it audits statically.
 
-## The 37-Item Checklist
+## The 55-Item Checklist
 
-BotVisibility tests against 4 levels:
+BotVisibility tests against 5 levels:
 
 | Level | Name | Checks | What It Means |
 |-------|------|--------|---------------|
-| 1 | **Discoverable** | 14 | Bots can find you. Metadata, machine-readable files, and structured data are in place. |
-| 2 | **Usable** | 9 | Your API works for agents. Auth, errors, and core operations are agent-compatible. |
+| 1 | **Discoverable** | 18 | Bots can find you. Metadata, machine-readable files, and structured data are in place. |
+| 2 | **Usable** | 11 | Your API works for agents. Auth, errors, and core operations are agent-compatible. |
 | 3 | **Optimized** | 7 | Agents work efficiently. Pagination, filtering, and caching reduce token waste. |
-| 4 | **Agent-Native** | 7 | First-class agent support. Intent endpoints, sessions, scoped tokens, and tool schemas. |
+| 4 | **Indexable** | 12 | AI search systems can find, index, and ground answers in your site. Crawl access, page experience, structured data, and content quality. |
+| 5 | **Agent-Native** | 7 | First-class agent support. Intent endpoints, sessions, scoped tokens, and tool schemas. |
 
-Levels 1-3 are scored progressively. Level 4 (Agent-Native) is scored independently — a site is never penalized for not enabling everything. Items 4.1–4.7 are CLI-only and reported in a separate section because they require authenticated API access.
+Levels 1-4 are scored progressively. Level 5 (Agent-Native) is scored independently — a site is never penalized for not enabling everything. Items 5.1–5.7 are CLI-only and reported in a separate section because they require authenticated API access.
 
 ## Features
 
@@ -44,8 +45,8 @@ Levels 1-3 are scored progressively. Level 4 (Agent-Native) is scored independen
 The agent operates under a strict tool budget to keep audits fast, cheap, and deterministic:
 
 - **Round 1** — four parallel fetches: homepage HTML, HTTP response headers, `robots.txt`, and `sitemap.xml`
-- **Round 2** — up to four follow-up fetches for files referenced in Round 1 (e.g. `llms.txt`, `ai-plugin.json`, a feed URL)
-- **No Round 3.** After Round 2 the agent goes silent and writes the full report. Insufficient data for a check → marked `N/A`.
+- **Round 2** — a single parallel batch: 11 standard well-known probes (`/.well-known/llms.txt`, `/llms.txt`, `agent.json`, `ai.json`, `mcp.json`, `api-catalog`, `oauth-protected-resource`, `openid-configuration`, `skills/index.json`, `/skill.md`, and an `Accept: text/markdown` probe via `curl`), plus up to three follow-up fetches for specific URLs surfaced in Round 1 (e.g. a non-standard OpenAPI path or RSS/Atom feed)
+- **No Round 3.** After Round 2 the agent goes silent and writes the full report. A 404 / non-200 on a probed path is treated as `FAIL` for that item — no retry on alternate paths. Items with no probe and no Round-1 evidence are marked `N/A`.
 
 This prevents runaway tool loops and makes every audit cost-predictable.
 
@@ -58,10 +59,10 @@ Every audit produces a 7-section report with a fixed schema, suitable for piping
 | Section | Content |
 |---|---|
 | 1. Input & Scope | Interpreted input, resources fetched, access limitations |
-| 2. Overall Score | `X / 37` (excludes N/A from denominator) |
-| 3. Category Scores | Per-level scores in a 4-row table |
+| 2. Overall Score | `X / 55` (excludes N/A from denominator) |
+| 3. Category Scores | Per-level scores in a 5-row table |
 | 4. Findings Table | One row per check: `#`, Item, Status, Severity, Finding |
-| 5. CLI-Only Items | Items 4.1–4.7 listed separately |
+| 5. CLI-Only Items | Items 5.1–5.7 listed separately |
 | 6. Prioritized Recommendations | High → Medium → Low, each with fix / rationale / effort |
 | 7. Limitations | Items that couldn't be fully evaluated and what access is needed |
 
@@ -147,14 +148,15 @@ Both spec files contain the same fields:
 
 ## How Scoring Works
 
-**Levels 1-3 (Progressive):**
+**Levels 1-4 (Progressive):**
 - Level 1 achieved: 50%+ of L1 checks passing
 - Level 2 achieved: (L1 ≥ 50% AND L2 ≥ 50%) OR (L1 ≥ 35% AND L2 ≥ 75%)
 - Level 3 achieved: (L2 achieved AND L3 ≥ 50%) OR (L2 ≥ 35% AND L3 ≥ 75%)
+- Level 4 achieved: (L3 achieved AND L4 ≥ 50%) OR (L3 ≥ 35% AND L4 ≥ 75%)
 
-**Level 4 (Independent):**
-- Scored separately from L1-3
-- Achieved when 50%+ of applicable L4 checks pass
+**Level 5 (Independent):**
+- Scored separately from L1-4
+- Achieved when 50%+ of applicable L5 checks pass
 - A site can be "Level 2 + Agent-Native Ready"
 
 Checks return **PASS**, **PARTIAL**, **FAIL**, or **N/A**. `N/A` checks are excluded from scoring denominators.
@@ -176,7 +178,7 @@ Both spec files are intentionally simple and hand-editable. The most common cust
         - name: web_search
           enabled: false
   ```
-- **Edit the system prompt.** The `system:` block is the operating contract. When modifying it, preserve the two-round fetch budget, the silent-execution rule, the input-routing logic, the 37-item structure (14/9/7/7), and the 7-section report schema unless you intentionally want to change them. See [CLAUDE.md](./CLAUDE.md) for the full list of invariants.
+- **Edit the system prompt.** The `system:` block is the operating contract. When modifying it, preserve the two-round fetch budget, the silent-execution rule, the input-routing logic, the 55-item structure (18/11/7/12/7), and the 7-section report schema unless you intentionally want to change them. See [CLAUDE.md](./CLAUDE.md) for the full list of invariants.
 - **Keep YAML and JSON in sync.** The two files must stay semantically identical — edit both in the same commit and diff them after.
 
 ## Contributing
@@ -194,7 +196,7 @@ Released into the public domain under [The Unlicense](./LICENSE).
 
 ## Links
 
-- [BotVisibility Checklist](https://botvisibility.com) — The full 37-item checklist
+- [BotVisibility Checklist](https://botvisibility.com) — The full 55-item checklist
 - [BotVisibility for WordPress](https://github.com/jjanisheck/botvisibility-wp) — Sister plugin that implements the checklist inside a WordPress site
 - [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) — Anthropic's managed agent harness
 - [Managed Agents Tools reference](https://platform.claude.com/docs/en/managed-agents/tools) — Built-in toolset documentation

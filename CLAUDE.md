@@ -9,7 +9,7 @@ This repo contains the **definition** of a Claude agent called "BotVisibility Ch
 - `botvisibility-agent.yaml` — primary, human-edited source
 - `botvisibility-agent.json` — JSON mirror of the same spec
 
-Both files describe one agent (model, system prompt, tools, skills, metadata) that audits websites or local repos against a 37-point "BotVisibility" checklist (Discoverable / Usable / Optimized / Agent-Native).
+Both files describe one agent (model, system prompt, tools, skills, metadata) that audits websites or local repos against a 55-point "BotVisibility" checklist (Discoverable / Usable / Optimized / Indexable / Agent-Native).
 
 There is no build system, no test suite, no package manager, no source code beyond these two spec files.
 
@@ -21,12 +21,12 @@ The two files must stay semantically identical. When editing one, mirror the cha
 
 The `system:` block in the YAML is the agent's operating contract and is deliberately strict. When modifying it, preserve these invariants unless the user explicitly asks to change them:
 
-- **Two-round fetch budget.** The agent performs Round 1 (homepage HTML, headers, robots.txt, sitemap) and at most Round 2 (≤4 follow-up fetches for files referenced in Round 1), then writes the report. No Round 3.
+- **Two-round fetch budget.** The agent performs Round 1 (homepage HTML, headers, robots.txt, sitemap) and Round 2 (a single parallel batch: 11 standard well-known probes — `/.well-known/llms.txt`, `/llms.txt`, `agent.json`, `ai.json`, `mcp.json`, `api-catalog`, `oauth-protected-resource`, `openid-configuration`, `skills/index.json`, `/skill.md`, and a `curl -sI -H 'Accept: text/markdown'` probe — plus up to 3 follow-up fetches for non-standard URLs surfaced in Round 1), then writes the report. No Round 3. 404 / non-200 on a probed path → FAIL for that item, no retry on alternate paths.
 - **Silence until the report.** The agent must not emit progress messages, status updates, or "fetching now" chatter between rounds.
 - **Session-start greeting.** The exact welcome message is part of the contract — don't paraphrase it casually.
 - **Input routing rules.** Full URL → live fetch (no `npx botvisibility`). Local path → `npx botvisibility <path>` then manual supplement. Partial domain → prepend `https://` and note assumption. Raw HTML → static audit only.
 - **Report structure.** Sections 1–7 and the findings table schema (#, Item, Status ∈ {PASS, FAIL, PARTIAL, N/A}, Severity ∈ {High, Medium, Low, —}, Finding) are load-bearing for downstream consumers.
-- **Checklist shape.** 37 items split 14 / 9 / 7 / 7 across the four categories; items 4.1–4.7 are CLI-only and reported separately.
+- **Checklist shape.** 55 items split 18 / 11 / 7 / 12 / 7 across the five categories (Discoverable / Usable / Optimized / Indexable / Agent-Native); items 5.1–5.7 are CLI-only and reported separately.
 
 If a change to the prompt alters any of the above (e.g. adds a Round 3, changes item counts, renames categories), call that out explicitly in the commit message.
 
