@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <strong>Audit any site or repo against the 55-item BotVisibility Checklist — as a Claude Managed Agent.</strong>
+  <strong>Audit any site or repo against the 58-item BotVisibility Checklist — as a Claude Managed Agent.</strong>
 </p>
 
 ---
 
-**BotVisibility Checker** is a [Claude Managed Agent](https://platform.claude.com/docs/en/managed-agents/overview) that scores websites and source repositories against the [55-item BotVisibility Checklist](https://botvisibility.com). Point it at a URL or a local path, and it returns a scored report with findings, severities, and prioritized fixes — no custom agent loop, sandbox, or tool runtime to build yourself.
+**BotVisibility Checker** is a [Claude Managed Agent](https://platform.claude.com/docs/en/managed-agents/overview) that scores websites and source repositories against the [58-item BotVisibility Checklist](https://botvisibility.com). Point it at a URL or a local path, and it returns a scored report with findings, severities, and prioritized fixes — no custom agent loop, sandbox, or tool runtime to build yourself.
 
 This repository contains the agent definition in two interchangeable formats:
 
@@ -21,11 +21,11 @@ Upload either file to Anthropic's Managed Agents API and you have a deployable a
 
 AI agents (ChatGPT, Claude, Copilot, custom GPTs, MCP clients) need machine-readable metadata to discover and interact with your site. Most sites ship with none of it. BotVisibility Checker is the diagnostic that tells you exactly what's missing — and how much it matters.
 
-**Audit** a live URL with a two-round fetch budget. **Evaluate** all 55 checklist items from the data collected. **Score** Discoverable, Usable, Optimized, Indexable, and Agent-Native independently. **Prioritize** fixes by High / Medium / Low severity with realistic effort estimates.
+**Audit** a live URL with a two-round fetch budget. **Evaluate** all 58 checklist items from the data collected. **Score** Discoverable, Usable, Optimized, Indexable, and Agent-Native independently. **Prioritize** fixes by High / Medium / Low severity with realistic effort estimates.
 
 Give it a URL — it audits the live site. Give it a local repo path — it runs the BotVisibility CLI and supplements with manual checks. Paste raw HTML — it audits statically.
 
-## The 55-Item Checklist
+## The 58-Item Checklist
 
 BotVisibility tests against 5 levels:
 
@@ -34,10 +34,10 @@ BotVisibility tests against 5 levels:
 | 1 | **Discoverable** | 18 | Bots can find you. Metadata, machine-readable files, and structured data are in place. |
 | 2 | **Usable** | 11 | Your API works for agents. Auth, errors, and core operations are agent-compatible. |
 | 3 | **Optimized** | 7 | Agents work efficiently. Pagination, filtering, and caching reduce token waste. |
-| 4 | **Indexable** | 12 | AI search systems can find, index, and ground answers in your site. Crawl access, page experience, structured data, and content quality. |
+| 4 | **Indexable** | 15 | AI search systems can find, index, and ground answers in your site. Crawl access, page experience, structured data, and content quality. |
 | 5 | **Agent-Native** | 7 | First-class agent support. Intent endpoints, sessions, scoped tokens, and tool schemas. |
 
-Levels 1-4 are scored progressively. Level 5 (Agent-Native) is scored independently — a site is never penalized for not enabling everything. Items 5.1–5.7 are CLI-only and reported in a separate section because they require authenticated API access.
+Scoring follows the BotVisibility v2 model: an **Achieved Level** (0–5) computed with a weighted cross-level algorithm — a level is reached at ≥50% of its own checks once the level below is reached, with a shortcut for sites that over-invest higher up — plus a letter **Grade** (`perfect` / `excellent` / `good` / `fair` / `needs-work`) over the applicable (non-N/A) items. Level 5 (Agent-Native, items 5.1–5.7) is scored externally from declarations in the fetched artifacts (agent card, MCP manifest, OpenAPI spec, `oauth-protected-resource`, etc.); the `npx botvisibility` CLI path adds deeper authenticated verification for local-repo audits.
 
 ## Features
 
@@ -59,10 +59,10 @@ Every audit produces a 7-section report with a fixed schema, suitable for piping
 | Section | Content |
 |---|---|
 | 1. Input & Scope | Interpreted input, resources fetched, access limitations |
-| 2. Overall Score | `X / 55` (excludes N/A from denominator) |
+| 2. Overall Score | Raw `X / 58` (excludes N/A), Achieved Level (0–5), and Grade |
 | 3. Category Scores | Per-level scores in a 5-row table |
 | 4. Findings Table | One row per check: `#`, Item, Status, Severity, Finding |
-| 5. CLI-Only Items | Items 5.1–5.7 listed separately |
+| 5. Agent-Native Detail | Items 5.1–5.7 evidence summary (also scored inline in the Findings Table) |
 | 6. Prioritized Recommendations | High → Medium → Low, each with fix / rationale / effort |
 | 7. Limitations | Items that couldn't be fully evaluated and what access is needed |
 
@@ -178,7 +178,7 @@ Both spec files are intentionally simple and hand-editable. The most common cust
         - name: web_search
           enabled: false
   ```
-- **Edit the system prompt.** The `system:` block is the operating contract. When modifying it, preserve the two-round fetch budget, the silent-execution rule, the input-routing logic, the 55-item structure (18/11/7/12/7), and the 7-section report schema unless you intentionally want to change them. See [CLAUDE.md](./CLAUDE.md) for the full list of invariants.
+- **Edit the system prompt.** The `system:` block is the operating contract. When modifying it, preserve the two-round fetch budget, the silent-execution rule, the input-routing logic, the 58-item structure (18/11/7/15/7), and the 7-section report schema unless you intentionally want to change them. See [CLAUDE.md](./CLAUDE.md) for the full list of invariants.
 - **Keep YAML and JSON in sync.** The two files must stay semantically identical — edit both in the same commit and diff them after.
 
 ## Contributing
@@ -196,7 +196,7 @@ Released into the public domain under [The Unlicense](./LICENSE).
 
 ## Links
 
-- [BotVisibility Checklist](https://botvisibility.com) — The full 55-item checklist
+- [BotVisibility Checklist](https://botvisibility.com) — The full 58-item checklist
 - [BotVisibility for WordPress](https://github.com/jjanisheck/botvisibility-wp) — Sister plugin that implements the checklist inside a WordPress site
 - [Claude Managed Agents](https://platform.claude.com/docs/en/managed-agents/overview) — Anthropic's managed agent harness
 - [Managed Agents Tools reference](https://platform.claude.com/docs/en/managed-agents/tools) — Built-in toolset documentation

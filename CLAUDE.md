@@ -9,7 +9,7 @@ This repo contains the **definition** of a Claude agent called "BotVisibility Ch
 - `botvisibility-agent.yaml` — primary, human-edited source
 - `botvisibility-agent.json` — JSON mirror of the same spec
 
-Both files describe one agent (model, system prompt, tools, skills, metadata) that audits websites or local repos against a 55-point "BotVisibility" checklist (Discoverable / Usable / Optimized / Indexable / Agent-Native).
+Both files describe one agent (model, system prompt, tools, skills, metadata) that audits websites or local repos against a 58-point "BotVisibility" checklist (Discoverable / Usable / Optimized / Indexable / Agent-Native).
 
 There is no build system, no test suite, no package manager, no source code beyond these two spec files.
 
@@ -25,8 +25,9 @@ The `system:` block in the YAML is the agent's operating contract and is deliber
 - **Silence until the report.** The agent must not emit progress messages, status updates, or "fetching now" chatter between rounds.
 - **Session-start greeting.** The exact welcome message is part of the contract — don't paraphrase it casually.
 - **Input routing rules.** Full URL → live fetch (no `npx botvisibility`). Local path → `npx botvisibility <path>` then manual supplement. Partial domain → prepend `https://` and note assumption. Raw HTML → static audit only.
-- **Report structure.** Sections 1–7 and the findings table schema (#, Item, Status ∈ {PASS, FAIL, PARTIAL, N/A}, Severity ∈ {High, Medium, Low, —}, Finding) are load-bearing for downstream consumers.
-- **Checklist shape.** 55 items split 18 / 11 / 7 / 12 / 7 across the five categories (Discoverable / Usable / Optimized / Indexable / Agent-Native); items 5.1–5.7 are CLI-only and reported separately.
+- **Report structure.** Sections 1–7 and the findings table schema (#, Item, Status ∈ {PASS, FAIL, PARTIAL, N/A}, Severity ∈ {High, Medium, Low, —}, Finding) are load-bearing for downstream consumers. Section 2 reports three roll-ups — raw `X / 58`, Achieved Level (0–5), and Grade — per the Scoring Model. Section 5 is the Agent-Native detail summary.
+- **Scoring model (BotVisibility scoring v2).** Achieved Level uses the weighted cross-level algorithm (a level is reached at ≥50% of its own checks once the level below is reached, or via the ≥35%-below / ≥75%-self shortcut); Grade is `perfect` / `excellent` (≥0.90) / `good` (≥0.70) / `fair` (≥0.50) / `needs-work`, computed over applicable (non-N/A) items. Keep these thresholds in sync with botvisibility.com.
+- **Checklist shape.** 58 items split 18 / 11 / 7 / 15 / 7 across the five categories (Discoverable / Usable / Optimized / Indexable / Agent-Native). Items 5.1–5.7 (Agent-Native) are scored externally from declarations in the fetched artifacts — not CLI-only — and also summarized in Section 5; the `npx botvisibility` CLI path does deeper authenticated verification for local-repo audits.
 
 If a change to the prompt alters any of the above (e.g. adds a Round 3, changes item counts, renames categories), call that out explicitly in the commit message.
 
